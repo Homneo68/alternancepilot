@@ -32,9 +32,11 @@ if (arg('--stills')) {
   }
   // Contrôle : rien ne doit dépasser de la zone sûre (ni du cadre)
   const report = await page.evaluate(() => [...document.querySelectorAll('.scene')].map(s => {
-    const els = [...s.querySelectorAll('.safe *, .half *')].filter(e => !e.closest('svg'));
+    window.seek(s._end - 0.05);   // état final de la scène
+    const els = [...s.querySelectorAll('.safe *, .half *, .center *')].filter(e => !e.closest('svg') && !e.matches('.strip, .beam'));
     const b = els.map(e => e.getBoundingClientRect());
-    return `${s.id}: bas=${Math.round(Math.max(0, ...b.map(r => r.bottom)))} droite=${Math.round(Math.max(0, ...b.map(r => r.right)))}`;
+    const wrapped = [...s.querySelectorAll('.missions li, .strip')].filter(e => e.scrollWidth > e.clientWidth + 1 || (e.matches('li') && e.offsetHeight > 140)).length;
+    return `${s.id}: bas=${Math.round(Math.max(0, ...b.map(r => r.bottom)))} droite=${Math.round(Math.max(0, ...b.map(r => r.right)))} débordements=${wrapped}`;
   }));
   console.log(report.join('\n'), '\n(limites : bas ≤ 1490, droite ≤ 1000)');
   await browser.close();
