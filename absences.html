@@ -45,6 +45,8 @@
   .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700}
   .btn.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
   .btn:disabled{opacity:.45;cursor:not-allowed}
+  a.btn{display:inline-block;text-decoration:none}
+  a.btn[aria-disabled="true"]{opacity:.45;pointer-events:none}
   .btn.small{padding:5px 12px;font-size:12.5px}
   .link{appearance:none;border:0;background:none;padding:0;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-size:13px}
   :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -156,7 +158,8 @@
   .dlg{padding:22px 24px;display:flex;flex-direction:column;gap:12px}
   .dlg-head{display:flex;align-items:center;gap:12px}
   .dlg-head h2{font-size:20px;font-weight:800;letter-spacing:-.02em;margin:0;flex:1}
-  .dlg .row{display:grid;grid-template-columns:70px 1fr;gap:10px;align-items:center;font-size:13.5px}
+  .dlg .row{display:grid;grid-template-columns:70px 1fr auto;gap:10px;align-items:center;font-size:13.5px}
+  .dlg .row select{grid-column:2 / -1}
   .dlg .row label{color:var(--ink-mute)}
   .dlg input,.dlg select,.dlg textarea{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 11px;width:100%}
   .dlg textarea{min-height:300px;font-size:13.5px;line-height:1.5;resize:vertical}
@@ -305,14 +308,14 @@
       <span class="sm" id="dlgPos"></span>
       <button class="btn small" value="close" type="submit" aria-label="Fermer">Fermer</button>
     </div>
-    <div class="row"><label for="dTo">À</label><input id="dTo" readonly></div>
+    <div class="row"><label for="dTo">À</label><input id="dTo" readonly><button class="btn small" type="button" data-copy="dTo">Copier</button></div>
     <div class="row"><label for="dModel">Modèle</label>
       <select id="dModel">
         <option value="recap">Récapitulatif mensuel</option>
         <option value="regul">Récapitulatif + demande de régularisation</option>
       </select>
     </div>
-    <div class="row"><label for="dSubject">Objet</label><input id="dSubject"></div>
+    <div class="row"><label for="dSubject">Objet</label><input id="dSubject"><button class="btn small" type="button" data-copy="dSubject">Copier</button></div>
     <textarea id="dBody" aria-label="Texte du mail"></textarea>
     <div class="hint" id="dHint" hidden></div>
     <div class="dlg-foot">
@@ -320,7 +323,7 @@
       <button class="btn" id="dNext" type="button">Suivant →</button>
       <span class="spacer"></span>
       <button class="btn" id="dCopy" type="button">Copier le texte</button>
-      <button class="btn primary" id="dOpen" type="button">Ouvrir dans Outlook</button>
+      <a class="btn primary" id="dOpen">Ouvrir dans Outlook</a>
     </div>
   </form>
 </dialog>
@@ -350,7 +353,7 @@ function build(ns, tag, attrs, kids){
 }
 const el = (tag, attrs, ...kids) => build(null, tag, attrs, kids);
 const sv = (tag, attrs, ...kids) => build('http://www.w3.org/2000/svg', tag, attrs, kids);
-const norm = s => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim();
+const norm = s => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
 const pad = n => String(n).padStart(2, '0');
 const plural = (n, one, many) => n + ' ' + (n > 1 ? many : one);
 const MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
@@ -430,8 +433,8 @@ async function readXlsx(buf){
 
 function readCsv(buf){
   let text = new TextDecoder('utf-8').decode(buf);
-  if (text.includes('�')) text = new TextDecoder('windows-1252').decode(buf);
-  text = text.replace(/^﻿/, '');
+  if (text.includes('\uFFFD')) text = new TextDecoder('windows-1252').decode(buf);
+  text = text.replace(/^\uFEFF/, '');
   const first = text.split(/\r?\n/, 1)[0];
   const sep = [';', '\t', ','].map(s => [s, first.split(s).length]).sort((a, b) => b[1] - a[1])[0][0];
   const rows = [];
@@ -766,14 +769,23 @@ function detailRow(L){
         : el('div', { text: 'Aucun tuteur dans l\'export (' + statutLabel(L.statut).toLowerCase() + ')' })))));
 }
 
+let downloadsApi = null;
 function exportCsv(){
   const learners = aggregate(filteredEvents()).sort((a, b) => b.min - a.min);
   const cell = v => { let s = String(v == null ? '' : v); if (/^[=+\-@]/.test(s)) s = '\'' + s; return '"' + s.replace(/"/g, '""') + '"'; };
   const lines = [['Rang', 'Nom', 'Prénom', 'Formation', 'Statut', 'Heures manquées', 'Absences', 'dont injustifiées', 'Retards', 'Départs anticipés', 'Tuteur', 'E-mail tuteur', 'Seuil dépassé']]
     .concat(learners.map((L, i) => [i + 1, L.nom, L.prenom, L.formation, statutLabel(L.statut), (L.min / 60).toFixed(2).replace('.', ','), L.nAbs, L.nInj, L.nRet, L.nDep,
       L.tutor ? L.tutor.prenom + ' ' + L.tutor.nom : '', L.tutor ? L.tutor.email : '', isAlert(L) ? 'oui' : 'non']));
-  const blob = new Blob(['﻿' + lines.map(r => r.map(cell).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
-  const a = el('a', { href: URL.createObjectURL(blob), download: 'classement-absences-' + state.period.key + '.csv' });
+  const csv = '\uFEFF' + lines.map(r => r.map(cell).join(';')).join('\r\n');
+  const filename = 'classement-absences-' + state.period.key + '.csv';
+  if (window.claude && typeof window.claude.use === 'function'){
+    // Page ouverte comme artefact Claude : l'enregistrement passe par la plateforme, sinon par le presse-papiers
+    if (downloadsApi) downloadsApi.save({ filename, data: csv }).catch(e => { if (!e || e.code !== 'declined') toast('Enregistrement impossible dans cette vue.'); });
+    else copyText(lines.map(r => r.join('\t')).join('\n')).then(ok => toast(ok ? 'Classement copié : collez-le dans Excel (Ctrl + V).' : 'Export indisponible dans cette vue.'));
+    return;
+  }
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const a = el('a', { href: URL.createObjectURL(blob), download: filename });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
@@ -878,7 +890,6 @@ function openMail(keys, i){
   $('dModel').value = modelOf(T);
   $('dPrev').hidden = $('dNext').hidden = keys.length < 2;
   $('dPrev').disabled = i === 0; $('dNext').disabled = i === keys.length - 1;
-  $('dOpen').disabled = !T.email;
   fillMail(T);
   if (!$('dlg').open) $('dlg').showModal();
 }
@@ -890,14 +901,24 @@ function fillMail(T){
 function updateHint(){
   const T = state.tutors.find(t => t.key === queue.keys[queue.i]);
   const hint = $('dHint');
-  if (!T || !T.email){ hint.hidden = false; hint.textContent = 'Aucune adresse e-mail pour ce tuteur dans l\'export : copiez le texte et complétez le destinataire à la main.'; return; }
-  const ok = mailtoUrl(T.email, state.settings.cc, $('dSubject').value, $('dBody').value).complete;
-  hint.hidden = ok;
-  hint.textContent = 'Ce mail est trop long pour être transmis directement à Outlook : le destinataire et l\'objet seront remplis, et le texte sera copié. Il suffira de le coller dans le message (Ctrl + V).';
+  const open = $('dOpen');
+  if (!T || !T.email){
+    open.removeAttribute('href'); open.setAttribute('aria-disabled', 'true');
+    hint.hidden = false; hint.textContent = 'Aucune adresse e-mail pour ce tuteur dans l\'export : copiez le texte et complétez le destinataire à la main.'; return;
+  }
+  const m = mailtoUrl(T.email, state.settings.cc, $('dSubject').value, $('dBody').value);
+  open.href = m.url; open.removeAttribute('aria-disabled');
+  hint.hidden = m.complete && !window.claude;
+  hint.textContent = m.complete ? 'Si Outlook ne s\'ouvre pas depuis cet aperçu, utilisez les boutons « Copier » pour coller l\'adresse, l\'objet et le texte dans un nouveau message.' : 'Ce mail est trop long pour être transmis directement à Outlook : le destinataire et l\'objet seront remplis, et le texte sera copié. Il suffira de le coller dans le message (Ctrl + V).';
 }
 async function copyText(text){
   try { await navigator.clipboard.writeText(text); return true; }
-  catch (e){ $('dBody').focus(); $('dBody').select(); try { return document.execCommand('copy'); } catch (e2){ return false; } }
+  catch (e){
+    const host = $('dlg').open ? $('dlg') : document.body;
+    const t = el('textarea', { style: 'position:fixed;left:-9999px;top:0' }); t.value = text;
+    host.append(t); t.select();
+    try { return document.execCommand('copy'); } catch (e2){ return false; } finally { t.remove(); }
+  }
 }
 function toast(msg){
   const t = $('toast'); t.textContent = msg; t.hidden = false;
@@ -990,14 +1011,25 @@ function init(){
   $('dPrev').onclick = () => openMail(queue.keys, queue.i - 1);
   $('dNext').onclick = () => openMail(queue.keys, queue.i + 1);
   $('dCopy').onclick = async () => toast(await copyText($('dBody').value) ? 'Texte du mail copié.' : 'Copie impossible : sélectionnez le texte et copiez-le à la main.');
-  $('dOpen').onclick = async () => {
-    const T = current(), m = mailtoUrl(T.email, S.cc, $('dSubject').value, $('dBody').value);
-    if (!m.complete) toast(await copyText($('dBody').value) ? 'Texte copié : collez-le dans le message (Ctrl + V).' : 'Copiez le texte à la main, puis collez-le dans le message.');
-    const a = el('a', { href: m.url }); document.body.append(a); a.click(); a.remove();
+  for (const b of document.querySelectorAll('[data-copy]')) b.onclick = async () => toast(await copyText($(b.dataset.copy).value) ? 'Copié.' : 'Copie impossible : sélectionnez le texte à la main.');
+  // Vrai lien mailto (mis à jour par updateHint) : le clic de l'utilisateur ouvre la messagerie
+  $('dOpen').addEventListener('click', ev => {
+    const T = current();
+    if (!T || !T.email){ ev.preventDefault(); return; }
+    const m = mailtoUrl(T.email, S.cc, $('dSubject').value, $('dBody').value);
+    $('dOpen').href = m.url;
+    if (!m.complete) copyText($('dBody').value).then(ok => toast(ok ? 'Texte copié : collez-le dans le message (Ctrl + V).' : 'Copiez le texte à la main, puis collez-le dans le message.'));
     markPrepared(T.key, true);
-    if (queue.i < queue.keys.length - 1) $('dNext').focus();
-  };
+  });
   $('dlg').addEventListener('close', renderMails);
+
+  // Ouverte comme artefact Claude : pas de page « Missions & contacts » à côté, et l'export passe par la plateforme
+  const caps = () => {
+    if (!window.claude || typeof window.claude.use !== 'function') return;
+    document.querySelector('.back').hidden = true;
+    window.claude.use('downloads').then(d => { downloadsApi = d; }, () => {});
+  };
+  caps(); window.addEventListener('load', caps);
 
   let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (state.events.length && !$('tab-dash').hidden) renderDayChart(filteredEvents()); }, 150); });
 }
