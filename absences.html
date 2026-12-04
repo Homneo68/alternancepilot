@@ -1,0 +1,1011 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Absences & retards — Suivi d'assiduité</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme:light;
+    --bg:#f7f4ee; --bg-deep:#efeae0; --surface:#fffdf8;
+    --ink:#16140f; --ink-soft:#4a463d; --ink-mute:#746f61;
+    --line:#e3ddce; --line-soft:#ece7d9; --axis:#c9c2b0;
+    --accent:#b8421d; --accent-soft:#f3d7c8;
+    --good:#3f6b3a; --good-soft:#dde9d8;
+    --series:#257de0; --series-soft:#d6e6f8;
+    --shadow:0 1px 0 rgba(22,20,15,.04), 0 8px 24px -12px rgba(22,20,15,.12);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      color-scheme:dark;
+      --bg:#14130f; --bg-deep:#1d1b16; --surface:#1b1a15;
+      --ink:#f1ede3; --ink-soft:#cfc9ba; --ink-mute:#9c9686;
+      --line:#34312a; --line-soft:#2a2822; --axis:#4b473d;
+      --accent:#ef8a63; --accent-soft:#4a2415;
+      --good:#8fc487; --good-soft:#22331f;
+      --series:#338ced; --series-soft:#1c3350;
+      --shadow:0 1px 0 rgba(0,0,0,.3);
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  [hidden]{display:none !important}
+  .wrap{max-width:1320px;margin:0 auto;padding:0 28px}
+
+  header.top{border-bottom:1px solid var(--line);position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:saturate(140%) blur(8px)}
+  .top-inner{max-width:1320px;margin:0 auto;padding:16px 28px 12px;display:flex;align-items:flex-end;gap:24px;flex-wrap:wrap}
+  .brand{font-family:"Fraunces",serif;font-weight:600;font-size:28px;line-height:1;letter-spacing:-.02em}
+  .brand em{font-style:italic;font-weight:400;color:var(--accent)}
+  .back{font-size:13px;color:var(--ink-mute);text-decoration:none}
+  .back:hover{color:var(--ink)}
+  .meta{display:flex;gap:22px;flex-wrap:wrap;margin-left:auto;align-items:flex-end;font-family:"Geist Mono",monospace;font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-mute)}
+  .meta strong{display:block;margin-top:2px;color:var(--ink);font-family:"Geist",sans-serif;font-weight:500;font-size:14px;letter-spacing:0;text-transform:none}
+
+  button,select,input,textarea{font:inherit;color:inherit}
+  .btn{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 16px;font-size:13.5px;font-weight:500;cursor:pointer;white-space:nowrap}
+  .btn:hover{border-color:var(--ink-mute)}
+  .btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .btn.primary:hover{opacity:.88}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.small{padding:5px 12px;font-size:12.5px}
+  .link{appearance:none;border:0;background:none;padding:0;color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-size:13px}
+  :focus-visible{outline:2px solid var(--series);outline-offset:2px}
+
+  /* Écran d'accueil */
+  .drop{margin:56px auto;max-width:760px;border:1.5px dashed var(--axis);border-radius:20px;background:var(--surface);padding:48px 40px;text-align:center}
+  .drop.over{border-color:var(--accent);background:var(--accent-soft)}
+  .drop h1{font-family:"Fraunces",serif;font-weight:600;font-size:30px;letter-spacing:-.02em;margin:0 0 10px}
+  .drop p{margin:0 auto 18px;max-width:560px;color:var(--ink-soft)}
+  .drop ol{text-align:left;max-width:520px;margin:26px auto 0;padding-left:20px;color:var(--ink-soft);font-size:14px}
+  .drop ol li{margin:6px 0}
+  .note{font-size:12.5px;color:var(--ink-mute)}
+  .error{margin:14px auto 0;max-width:560px;padding:12px 16px;border-radius:12px;background:var(--accent-soft);color:var(--ink);font-size:14px;text-align:left}
+
+  /* Onglets */
+  .tabs{display:flex;gap:6px;margin:22px 0 4px;border-bottom:1px solid var(--line)}
+  .tab{appearance:none;border:0;background:none;padding:10px 16px 12px;font-size:14.5px;font-weight:500;color:var(--ink-mute);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+  .tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+  .tab .count{font-family:"Geist Mono",monospace;font-size:11.5px;margin-left:6px;color:var(--ink-mute)}
+
+  /* Filtres */
+  .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:18px 0}
+  .filters input[type=search]{flex:1;min-width:220px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:10px 16px;outline:none}
+  .filters select,.field select,.field input,.field textarea{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 12px}
+  .filters select{border-radius:999px}
+  .filters input:focus,.filters select:focus,.field :focus{border-color:var(--ink)}
+
+  /* Indicateurs */
+  .kpis{display:grid;grid-template-columns:1.5fr repeat(4,1fr);gap:12px;margin-bottom:14px}
+  .kpi{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:var(--shadow)}
+  .kpi .lab{font-size:12.5px;color:var(--ink-mute)}
+  .kpi .val{font-weight:600;font-size:28px;line-height:1.15;margin-top:4px;letter-spacing:-.01em}
+  .kpi.hero .val{font-size:48px}
+  .kpi .sub{font-size:12.5px;color:var(--ink-soft);margin-top:2px}
+
+  .grid2{display:grid;grid-template-columns:1fr 1.25fr;gap:14px;margin-bottom:14px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:var(--shadow);min-width:0}
+  .card h2{font-size:15px;font-weight:600;margin:0}
+  .card .subt{font-size:12.5px;color:var(--ink-mute);margin:2px 0 14px}
+  .card-head{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+  .card-head .grow{flex:1;min-width:200px}
+
+  /* Barres par formation */
+  .hbar{display:grid;grid-template-columns:minmax(90px,150px) 1fr;align-items:center;gap:12px;padding:5px 4px;border-radius:8px;font-size:13.5px}
+  .hbar:hover,.hbar:focus-visible{background:var(--bg-deep)}
+  .hbar .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hbar .track{display:flex;align-items:center;gap:8px;min-width:0}
+  .hbar .bar{height:14px;background:var(--series);border-radius:0 4px 4px 0;min-width:2px}
+  .hbar .v{font-variant-numeric:tabular-nums;color:var(--ink-soft);white-space:nowrap;font-size:12.5px}
+
+  /* Histogramme par jour */
+  #dayChart svg{display:block;width:100%;height:auto;overflow:visible}
+  #dayChart text{font-family:inherit;font-size:11px;fill:var(--ink-mute);font-variant-numeric:tabular-nums}
+  #dayChart .grid{stroke:var(--line-soft);stroke-width:1}
+  #dayChart .base{stroke:var(--axis);stroke-width:1}
+  #dayChart .col{fill:var(--series)}
+  #dayChart .hit{fill:transparent}
+  #dayChart g.day:hover .col,#dayChart g.day:focus .col{opacity:.75}
+  details.data{margin-top:10px;font-size:12.5px;color:var(--ink-soft)}
+  details.data summary{cursor:pointer;color:var(--ink-mute)}
+  details.data table{margin-top:8px}
+
+  /* Tableaux */
+  .tablewrap{overflow-x:auto;margin:0 -8px}
+  table{border-collapse:collapse;width:100%;font-size:13.5px}
+  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line-soft);vertical-align:middle}
+  th{font-size:11.5px;font-weight:500;color:var(--ink-mute);text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  th button{appearance:none;border:0;background:none;padding:0;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;cursor:pointer}
+  th button:hover{color:var(--ink)}
+  th[aria-sort] button{color:var(--ink)}
+  tr.row:hover{background:color-mix(in srgb,var(--bg-deep) 60%,transparent)}
+  .rank{font-family:"Geist Mono",monospace;font-size:12px;color:var(--ink-mute);width:34px}
+  .who{appearance:none;border:0;background:none;padding:0;text-align:left;cursor:pointer;font-weight:600}
+  .who:hover{text-decoration:underline;text-underline-offset:3px}
+  .sm{font-size:12.5px;color:var(--ink-mute)}
+  .meter{display:flex;align-items:center;gap:10px;min-width:170px}
+  .meter .t{flex:1;height:8px;border-radius:999px;background:var(--series-soft);overflow:hidden}
+  .meter .f{height:100%;background:var(--series);border-radius:999px}
+  .meter .v{min-width:62px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+  .badge{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:600;white-space:nowrap}
+  .badge.alert{background:var(--accent-soft);color:var(--ink)}
+  .badge.alert::before{content:"▲";color:var(--accent);font-size:9px}
+  .badge.done{background:var(--good-soft);color:var(--ink)}
+  .badge.done::before{content:"✓";color:var(--good)}
+  .badge.muted{background:var(--bg-deep);color:var(--ink-soft);font-weight:500}
+  tr.detail td{background:var(--bg);padding:14px 18px 18px 50px}
+  .detail-grid{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+  .detail table{width:auto;font-size:13px}
+  .detail th,.detail td{padding:5px 14px 5px 0;border:0}
+  .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:16px 0 12px}
+  .toolbar .spacer{flex:1}
+  .info{background:var(--bg-deep);border-radius:12px;padding:10px 14px;font-size:13px;color:var(--ink-soft);margin-bottom:12px}
+  .info summary{cursor:pointer}
+
+  /* Réglages */
+  .settings{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+  .field{display:block;margin-bottom:14px}
+  .field span{display:block;font-size:13px;font-weight:500;margin-bottom:5px}
+  .field small{display:block;color:var(--ink-mute);font-size:12.5px;margin-top:4px}
+  .field input,.field textarea{width:100%}
+  .field input[type=number]{width:110px}
+  .field textarea{min-height:110px;resize:vertical}
+
+  /* Fenêtre mail */
+  dialog{border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);padding:0;width:min(760px,94vw);max-height:92vh;box-shadow:0 30px 80px -20px rgba(0,0,0,.45)}
+  dialog::backdrop{background:rgba(22,20,15,.45)}
+  .dlg{padding:22px 24px;display:flex;flex-direction:column;gap:12px}
+  .dlg-head{display:flex;align-items:center;gap:12px}
+  .dlg-head h2{font-family:"Fraunces",serif;font-size:21px;font-weight:600;margin:0;flex:1}
+  .dlg .row{display:grid;grid-template-columns:70px 1fr;gap:10px;align-items:center;font-size:13.5px}
+  .dlg .row label{color:var(--ink-mute)}
+  .dlg input,.dlg select,.dlg textarea{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 11px;width:100%}
+  .dlg textarea{min-height:300px;font-size:13.5px;line-height:1.5;resize:vertical}
+  .dlg-foot{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .dlg-foot .spacer{flex:1}
+  .hint{font-size:12.5px;color:var(--ink-soft);background:var(--bg-deep);border-radius:10px;padding:8px 12px}
+
+  #tip{position:fixed;z-index:100;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 11px;font-size:12.5px;line-height:1.4;max-width:260px;box-shadow:0 8px 24px -8px rgba(0,0,0,.4)}
+  #tip b{display:block;font-size:14px}
+  #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:200;background:var(--ink);color:var(--bg);border-radius:999px;padding:10px 20px;font-size:13.5px;box-shadow:0 8px 24px -8px rgba(0,0,0,.4)}
+
+  @media (max-width:980px){
+    .kpis{grid-template-columns:1fr 1fr}
+    .kpi.hero{grid-column:1 / -1}
+    .grid2,.settings{grid-template-columns:1fr}
+    tr.detail td{padding-left:18px}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner">
+    <div>
+      <a class="back" href="index.html">← Missions &amp; contacts</a>
+      <div class="brand">Absences &amp; <em>retards</em></div>
+    </div>
+    <div class="meta" id="meta" hidden>
+      <div>Période<strong id="metaPeriod"></strong></div>
+      <div>Export<strong id="metaFile"></strong></div>
+      <button class="btn" id="btnChange" type="button">Charger un autre export</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section id="empty">
+    <div class="drop" id="drop">
+      <h1>Déposez l'export YPAREO</h1>
+      <p>Glissez ici le fichier « absences / retards » exporté d'YPAREO (.xlsx ou .csv). Le classement, les alertes et les mails aux tuteurs sont générés immédiatement.</p>
+      <button class="btn primary" id="btnPick" type="button">Choisir un fichier</button>
+      <div class="error" id="err" hidden role="alert"></div>
+      <ol>
+        <li><b>Tableau de bord</b> : apprenants classés par heures manquées, filtres par formation et statut.</li>
+        <li><b>Courriers aux tuteurs</b> : cochez les entreprises à contacter, relisez le mail, ouvrez-le dans Outlook.</li>
+        <li><b>Régularisation</b> : la demande de justificatifs est intégrée au mail quand il y a des absences injustifiées.</li>
+      </ol>
+      <p class="note" style="margin-top:22px">Le fichier est lu dans votre navigateur uniquement : aucune donnée n'est envoyée ni enregistrée en ligne.</p>
+    </div>
+  </section>
+
+  <div id="app" hidden>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="dash" aria-selected="true" type="button">Tableau de bord</button>
+      <button class="tab" role="tab" data-tab="mails" aria-selected="false" type="button">Courriers aux tuteurs<span class="count" id="mailCount"></span></button>
+      <button class="tab" role="tab" data-tab="settings" aria-selected="false" type="button">Réglages</button>
+    </div>
+
+    <section id="tab-dash" role="tabpanel">
+      <div class="filters">
+        <input type="search" id="fSearch" placeholder="Rechercher un apprenant ou un tuteur…" aria-label="Rechercher">
+        <select id="fFormation" aria-label="Formation"></select>
+        <select id="fStatut" aria-label="Statut"></select>
+        <select id="fType" aria-label="Type d'événement">
+          <option value="">Absences et retards</option>
+          <option value="abs">Absences uniquement</option>
+          <option value="ret">Retards uniquement</option>
+        </select>
+        <button class="link" id="fReset" type="button">Réinitialiser</button>
+      </div>
+
+      <div class="kpis" id="kpis"></div>
+
+      <div class="grid2">
+        <div class="card">
+          <h2>Heures manquées par formation</h2>
+          <p class="subt">Absences et retards cumulés, en heures</p>
+          <div id="formChart"></div>
+        </div>
+        <div class="card">
+          <h2>Heures manquées par jour</h2>
+          <p class="subt">Une absence sur plusieurs jours est répartie à parts égales sur ses jours ouvrés</p>
+          <div id="dayChart"></div>
+          <details class="data"><summary>Voir les données</summary><div id="dayTable"></div></details>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="grow">
+            <h2>Classement des apprenants</h2>
+            <p class="subt" id="rankSub"></p>
+          </div>
+          <label class="sm"><input type="checkbox" id="fAlert"> Seuil dépassé uniquement</label>
+          <button class="btn small" id="btnCsv" type="button">Exporter (CSV)</button>
+        </div>
+        <div class="tablewrap"><table id="rankTable"></table></div>
+      </div>
+    </section>
+
+    <section id="tab-mails" role="tabpanel" hidden>
+      <div class="toolbar">
+        <span class="sm">Cocher :</span>
+        <button class="btn small" id="selAlert" type="button">Seuil dépassé</button>
+        <button class="btn small" id="selTodo" type="button">Non encore préparés</button>
+        <button class="btn small" id="selAll" type="button">Tous</button>
+        <button class="btn small" id="selNone" type="button">Aucun</button>
+        <span class="spacer"></span>
+        <button class="btn primary" id="btnQueue" type="button" disabled>Préparer les mails cochés</button>
+      </div>
+      <details class="info" id="noTutor" hidden><summary></summary><div class="sm" style="margin-top:6px"></div></details>
+      <div class="card"><div class="tablewrap"><table id="mailTable"></table></div></div>
+    </section>
+
+    <section id="tab-settings" role="tabpanel" hidden>
+      <div class="settings">
+        <div class="card">
+          <h2>Mails aux tuteurs</h2>
+          <p class="subt">Repris dans chaque mail généré</p>
+          <label class="field"><span>Signature</span><textarea id="sSignature"></textarea></label>
+          <label class="field"><span>Mettre en copie (Cc)</span><input type="email" id="sCc" placeholder="facultatif"><small>Par exemple l'adresse du service relations entreprises.</small></label>
+          <label class="field"><span>Délai pour les justificatifs (jours)</span><input type="number" id="sDelai" min="1" max="60"><small>La date limite indiquée dans la demande de régularisation est calculée à partir d'aujourd'hui.</small></label>
+        </div>
+        <div class="card">
+          <h2>Seuil d'alerte</h2>
+          <p class="subt">Un apprenant est signalé dès qu'un des deux critères est atteint</p>
+          <label class="field"><span>Heures manquées sur la période</span><input type="number" id="sSeuilH" min="1" max="500"></label>
+          <label class="field"><span>Nombre d'absences et retards</span><input type="number" id="sSeuilN" min="1" max="100"></label>
+          <h2 style="margin-top:22px">Suivi des mails</h2>
+          <p class="subt">Les mentions « Préparé le… » et ces réglages sont mémorisés dans ce navigateur. Les données de l'export ne le sont pas.</p>
+          <button class="btn small" id="btnClearPrepared" type="button">Effacer le suivi de cette période</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<dialog id="dlg" aria-labelledby="dlgTitle">
+  <form method="dialog" class="dlg" id="dlgForm">
+    <div class="dlg-head">
+      <h2 id="dlgTitle">Mail au tuteur</h2>
+      <span class="sm" id="dlgPos"></span>
+      <button class="btn small" value="close" type="submit" aria-label="Fermer">Fermer</button>
+    </div>
+    <div class="row"><label for="dTo">À</label><input id="dTo" readonly></div>
+    <div class="row"><label for="dModel">Modèle</label>
+      <select id="dModel">
+        <option value="recap">Récapitulatif mensuel</option>
+        <option value="regul">Récapitulatif + demande de régularisation</option>
+      </select>
+    </div>
+    <div class="row"><label for="dSubject">Objet</label><input id="dSubject"></div>
+    <textarea id="dBody" aria-label="Texte du mail"></textarea>
+    <div class="hint" id="dHint" hidden></div>
+    <div class="dlg-foot">
+      <button class="btn" id="dPrev" type="button">← Précédent</button>
+      <button class="btn" id="dNext" type="button">Suivant →</button>
+      <span class="spacer"></span>
+      <button class="btn" id="dCopy" type="button">Copier le texte</button>
+      <button class="btn primary" id="dOpen" type="button">Ouvrir dans Outlook</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="tip" hidden role="status"></div>
+<div id="toast" hidden role="status"></div>
+<input type="file" id="file" accept=".xlsx,.csv,.txt" hidden>
+
+<script>
+"use strict";
+
+/* ───────────── Utilitaires ───────────── */
+const $ = id => document.getElementById(id);
+function build(ns, tag, attrs, kids){
+  const n = ns ? document.createElementNS(ns, tag) : document.createElement(tag);
+  for (const k in (attrs || {})){
+    const v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k === 'class') n.setAttribute('class', v);
+    else if (k === 'text') n.textContent = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (k in n && !ns && typeof v !== 'string') n[k] = v;
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat(Infinity)) if (c != null && c !== false) n.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return n;
+}
+const el = (tag, attrs, ...kids) => build(null, tag, attrs, kids);
+const sv = (tag, attrs, ...kids) => build('http://www.w3.org/2000/svg', tag, attrs, kids);
+const norm = s => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim();
+const pad = n => String(n).padStart(2, '0');
+const plural = (n, one, many) => n + ' ' + (n > 1 ? many : one);
+const MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const JOURS = ['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'];
+
+const fmtDur = m => Math.floor(m / 60) + 'h' + pad(Math.round(m % 60));          // 6h50 (mails)
+const fmtH = m => Math.floor(m / 60) + ' h ' + pad(Math.round(m % 60));          // 6 h 50 (tableaux)
+const fmtHours = m => (Math.round(m / 6) / 10).toLocaleString('fr-FR') + ' h';   // 6,8 h (graphiques)
+const fmtClock = m => m == null ? '' : pad(Math.floor(m / 60)) + 'h' + pad(m % 60);
+const isoToDate = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+const dateToIso = d => d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
+const fmtDay = iso => iso.slice(8, 10) + '/' + iso.slice(5, 7);
+const fmtDate = iso => fmtDay(iso) + '/' + iso.slice(0, 4);
+const fullName = L => (L.prenom + ' ' + L.nom).trim();
+const joinFr = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' et ' + a[a.length - 1];
+
+/* ───────────── Lecture des fichiers ───────────── */
+async function unzip(buf){
+  const dv = new DataView(buf), u8 = new Uint8Array(buf), td = new TextDecoder();
+  let i = buf.byteLength - 22;
+  while (i >= 0 && dv.getUint32(i, true) !== 0x06054b50) i--;
+  if (i < 0) throw new Error('Fichier .xlsx illisible (archive invalide).');
+  const count = dv.getUint16(i + 10, true);
+  let off = dv.getUint32(i + 16, true);
+  const files = {};
+  for (let k = 0; k < count && dv.getUint32(off, true) === 0x02014b50; k++){
+    const nlen = dv.getUint16(off + 28, true), xlen = dv.getUint16(off + 30, true), clen = dv.getUint16(off + 32, true);
+    files[td.decode(u8.subarray(off + 46, off + 46 + nlen))] = { method: dv.getUint16(off + 10, true), size: dv.getUint32(off + 20, true), at: dv.getUint32(off + 42, true) };
+    off += 46 + nlen + xlen + clen;
+  }
+  return {
+    names: Object.keys(files),
+    async text(name){
+      const f = files[name];
+      if (!f) return null;
+      const start = f.at + 30 + dv.getUint16(f.at + 26, true) + dv.getUint16(f.at + 28, true);
+      const data = u8.subarray(start, start + f.size);
+      if (f.method === 0) return td.decode(data);
+      if (f.method !== 8) throw new Error('Fichier .xlsx illisible (compression non prise en charge).');
+      if (typeof DecompressionStream === 'undefined') throw new Error('Ce navigateur est trop ancien pour lire les fichiers .xlsx. Utilisez une version récente de Chrome, Edge ou Firefox, ou exportez en .csv.');
+      return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    }
+  };
+}
+
+async function readXlsx(buf){
+  const z = await unzip(buf);
+  const xml = s => new DOMParser().parseFromString(s, 'application/xml');
+  const sst = [];
+  const sstXml = await z.text('xl/sharedStrings.xml');
+  if (sstXml) for (const si of xml(sstXml).getElementsByTagName('si'))
+    sst.push([...si.getElementsByTagName('t')].filter(t => t.parentNode.localName !== 'rPh').map(t => t.textContent).join(''));
+  const sheets = [];
+  for (const path of z.names.filter(n => /^xl\/worksheets\/[^/]+\.xml$/.test(n)).sort()){
+    const rows = [];
+    for (const r of xml(await z.text(path)).getElementsByTagName('row')){
+      const out = [];
+      let seq = 0;
+      for (const c of r.getElementsByTagName('c')){
+        const letters = (c.getAttribute('r') || '').replace(/\d+/g, '');
+        let idx = seq;
+        if (letters){ idx = 0; for (const ch of letters) idx = idx * 26 + ch.charCodeAt(0) - 64; idx--; }
+        seq = idx + 1;
+        const t = c.getAttribute('t'), vEl = c.getElementsByTagName('v')[0], v = vEl ? vEl.textContent : null;
+        if (t === 's') out[idx] = sst[+v];
+        else if (t === 'inlineStr') out[idx] = [...c.getElementsByTagName('t')].map(x => x.textContent).join('');
+        else if (t === 'str' || t === 'e') out[idx] = v;
+        else if (t === 'b') out[idx] = v === '1';
+        else out[idx] = v == null || v === '' ? null : +v;
+      }
+      rows.push(out);
+    }
+    sheets.push(rows);
+  }
+  return sheets;
+}
+
+function readCsv(buf){
+  let text = new TextDecoder('utf-8').decode(buf);
+  if (text.includes('�')) text = new TextDecoder('windows-1252').decode(buf);
+  text = text.replace(/^﻿/, '');
+  const first = text.split(/\r?\n/, 1)[0];
+  const sep = [';', '\t', ','].map(s => [s, first.split(s).length]).sort((a, b) => b[1] - a[1])[0][0];
+  const rows = [];
+  let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++){
+    const ch = text[i];
+    if (q){
+      if (ch === '"'){ if (text[i + 1] === '"'){ cell += '"'; i++; } else q = false; }
+      else cell += ch;
+    } else if (ch === '"') q = true;
+    else if (ch === sep){ row.push(cell); cell = ''; }
+    else if (ch === '\n'){ row.push(cell); rows.push(row); row = []; cell = ''; }
+    else if (ch !== '\r') cell += ch;
+  }
+  if (cell !== '' || row.length){ row.push(cell); rows.push(row); }
+  return [rows];
+}
+
+/* ───────────── Interprétation de l'export ───────────── */
+function toIso(v){
+  if (v == null || v === '') return null;
+  if (typeof v === 'number') return dateToIso(new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000));
+  const s = String(v).trim();
+  let m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);
+  if (m) return m[3] + '-' + pad(m[2]) + '-' + pad(m[1]);
+  m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return m[1] + '-' + pad(m[2]) + '-' + pad(m[3]);
+  return null;
+}
+function toMinutes(v){
+  if (v == null || v === '') return null;
+  if (typeof v === 'number') return Math.round(v * 1440);
+  const m = String(v).trim().match(/^(\d{1,3})\s*[hH:]\s*(\d{1,2})?/);
+  if (m) return +m[1] * 60 + (+m[2] || 0);
+  const n = parseFloat(String(v).replace(',', '.'));
+  return isNaN(n) ? null : Math.round(n * 60);
+}
+const toFlag = v => v === true || v === 1 || /^(1|O|OUI|X|TRUE|VRAI)$/.test(norm(v));
+const clean = v => v == null ? '' : String(v).trim();
+
+function parseExport(sheets){
+  const key = h => norm(h).replace(/[^A-Z0-9]+/g, '_');
+  let seen = [];
+  for (const rows of sheets){
+    const hi = rows.slice(0, 15).findIndex(r => r && r.some(c => key(c) === 'NOM_APPRENANT'));
+    if (hi < 0){ if (rows[0]) seen = rows[0].filter(Boolean).map(String); continue; }
+    const col = {};
+    rows[hi].forEach((h, i) => { if (h != null) col[key(h)] = i; });
+    const missing = ['DUREE_ABSENCE', 'DATE_DEB_ABSENCE'].filter(c => !(c in col));
+    if (missing.length) throw new Error('Colonnes manquantes dans l\'export : ' + missing.join(', ') + '.');
+    const get = (r, name) => name in col ? r[col[name]] : null;
+    const events = [];
+    let skipped = 0;
+    for (const r of rows.slice(hi + 1)){
+      if (!r || !clean(get(r, 'NOM_APPRENANT'))) continue;
+      const deb = toIso(get(r, 'DATE_DEB_ABSENCE')), min = toMinutes(get(r, 'DUREE_ABSENCE'));
+      if (!deb || min == null){ skipped++; continue; }
+      const fin = toIso(get(r, 'DATE_FIN_ABSENCE')) || deb;
+      const motif = clean(get(r, 'NOM_MOTIF_ABSENCE')), M = norm(motif);
+      const cat = /EXCLU/.test(M) ? 'exclusion'
+        : (toFlag(get(r, 'RETARD')) || /RETARD/.test(M)) ? 'retard'
+        : (/INJUSTIFI|NON JUSTIFI/.test(M) || !M) ? 'injustifiee' : 'autre';
+      const e = {
+        nom: clean(get(r, 'NOM_APPRENANT')).toUpperCase(), prenom: clean(get(r, 'PRENOM_APPRENANT')),
+        formation: clean(get(r, 'NOM_FORMATION')) || '—', statut: clean(get(r, 'STATUT')) || '—',
+        maNom: clean(get(r, 'NOM_MA')).toUpperCase(), maPrenom: clean(get(r, 'PRENOM_MA')), maEmail: clean(get(r, 'EMAIL_MA')).toLowerCase(),
+        min, deb, fin: fin < deb ? deb : fin,
+        hDeb: toMinutes(get(r, 'HEURE_DEBUT_ABSENCE')), hFin: toMinutes(get(r, 'HEURE_FIN_ABSENCE')),
+        depart: toFlag(get(r, 'DEPART_ANTICIPE')), motif, cat
+      };
+      e.key = norm(e.nom) + '|' + norm(e.prenom) + '|' + norm(e.formation);
+      events.push(e);
+    }
+    if (!events.length) throw new Error('L\'export ne contient aucune ligne d\'absence ou de retard exploitable.');
+    return { events, skipped };
+  }
+  throw new Error('Ce fichier ne ressemble pas à l\'export absences/retards d\'YPAREO : la colonne NOM_APPRENANT est introuvable.' + (seen.length ? ' Colonnes trouvées : ' + seen.slice(0, 8).join(', ') + '…' : ''));
+}
+
+function eventLabel(e){
+  const base = e.cat === 'retard' ? 'retard' : e.cat === 'exclusion' ? 'exclusion de cours'
+    : e.cat === 'injustifiee' ? 'absence injustifiée' : 'absence (' + e.motif.toLowerCase() + ')';
+  return base + (e.depart ? ', départ anticipé' : '');
+}
+function statutLabel(s){
+  const S = norm(s);
+  if (/APPRENTI/.test(S)) return 'Apprenti';
+  if (/STAG/.test(S)) return 'Stagiaire formation pro';
+  if (/FINANCEMENT PERSO/.test(S)) return 'Financement personnel';
+  return s.charAt(0) + s.slice(1).toLowerCase();
+}
+
+function aggregate(events){
+  const map = new Map();
+  for (const e of events){
+    let L = map.get(e.key);
+    if (!L){
+      L = { key: e.key, nom: e.nom, prenom: e.prenom, formation: e.formation, statut: e.statut, tutor: null, events: [],
+            min: 0, minRet: 0, minInj: 0, nAbs: 0, nRet: 0, nInj: 0, nExc: 0, nDep: 0 };
+      map.set(e.key, L);
+    }
+    L.events.push(e); L.min += e.min;
+    if (e.cat === 'retard'){ L.nRet++; L.minRet += e.min; }
+    else { L.nAbs++; if (e.cat === 'injustifiee'){ L.nInj++; L.minInj += e.min; } if (e.cat === 'exclusion') L.nExc++; }
+    if (e.depart) L.nDep++;
+  }
+  const list = [...map.values()];
+  for (const L of list){
+    L.events.sort((a, b) => a.deb.localeCompare(b.deb) || (a.hDeb || 0) - (b.hDeb || 0));
+    // Statut et tuteur les plus récents (un stagiaire peut devenir apprenti en cours de période)
+    L.statut = L.events[L.events.length - 1].statut;
+    const t = L.events.filter(tutorKey).pop();
+    if (t) L.tutor = { nom: t.maNom, prenom: t.maPrenom, email: t.maEmail };
+  }
+  return list;
+}
+const tutorKey = e => e.maEmail || (e.maNom ? 'sans-email:' + norm(e.maNom + ' ' + e.maPrenom) : '');
+const isAlert = L => L.min >= state.settings.seuilH * 60 || L.events.length >= state.settings.seuilN;
+
+/* ───────────── État ───────────── */
+const DEFAULTS = { signature: 'L\'équipe pédagogique\nCampus de Wittelsheim', cc: '', delai: 7, seuilH: 14, seuilN: 5 };
+function load(k, d){ try { return Object.assign({}, d, JSON.parse(localStorage.getItem(k) || '{}')); } catch (e){ return Object.assign({}, d); } }
+function save(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e){} }
+
+const state = {
+  events: [], learners: [], tutors: [], period: null, fileName: '',
+  settings: load('absences.settings', DEFAULTS),
+  prepared: load('absences.prepared', {}),
+  filters: { q: '', formation: '', statut: '', type: '', alert: false },
+  sort: { by: 'min', dir: -1 },
+  open: new Set(), checked: new Set(), models: {}
+};
+
+function setData(events, fileName){
+  state.events = events; state.fileName = fileName;
+  state.open.clear(); state.checked.clear(); state.models = {};
+  state.filters = { q: '', formation: '', statut: '', type: '', alert: false };
+  const dates = events.flatMap(e => [e.deb, e.fin]).sort();
+  const a = dates[0], b = dates[dates.length - 1];
+  const oneMonth = a.slice(0, 7) === b.slice(0, 7);
+  const month = MOIS[+a.slice(5, 7) - 1] + ' ' + a.slice(0, 4);
+  state.period = { from: a, to: b, key: oneMonth ? a.slice(0, 7) : a + '_' + b,
+    short: oneMonth ? month : fmtDate(a) + ' – ' + fmtDate(b),
+    label: oneMonth ? month : 'la période du ' + fmtDate(a) + ' au ' + fmtDate(b) };
+  state.learners = aggregate(events);
+  const tmap = new Map();
+  // Un tuteur ne reçoit que les lignes qui lui sont rattachées dans l'export
+  for (const e of events){
+    const k = tutorKey(e);
+    if (!k) continue;
+    if (!tmap.has(k)) tmap.set(k, { key: k, nom: e.maNom, prenom: e.maPrenom, email: e.maEmail, events: [] });
+    tmap.get(k).events.push(e);
+  }
+  state.tutors = [...tmap.values()];
+  for (const T of state.tutors){
+    T.learners = aggregate(T.events).sort((x, y) => y.min - x.min);
+    T.min = T.learners.reduce((s, L) => s + L.min, 0);
+  }
+  state.tutors.sort((x, y) => y.min - x.min);
+}
+
+/* ───────────── Rendu : tableau de bord ───────────── */
+function filteredEvents(){
+  const f = state.filters, q = norm(f.q);
+  return state.events.filter(e =>
+    (!f.formation || e.formation === f.formation) &&
+    (!f.statut || e.statut === f.statut) &&
+    (!f.type || (f.type === 'ret') === (e.cat === 'retard')) &&
+    (!q || norm(e.nom + ' ' + e.prenom + ' ' + e.maNom + ' ' + e.maPrenom).includes(q)));
+}
+
+function fillSelect(sel, label, values, current, fmt){
+  sel.replaceChildren(el('option', { value: '', text: label }), ...values.map(v => el('option', { value: v, text: fmt ? fmt(v) : v, selected: v === current })));
+}
+
+function renderDash(){
+  const f = state.filters;
+  const uniq = k => [...new Set(state.events.map(e => e[k]))].sort((a, b) => a.localeCompare(b, 'fr'));
+  fillSelect($('fFormation'), 'Toutes les formations', uniq('formation'), f.formation);
+  fillSelect($('fStatut'), 'Tous les statuts', uniq('statut'), f.statut, statutLabel);
+  $('fSearch').value = f.q; $('fType').value = f.type; $('fAlert').checked = f.alert;
+
+  const events = filteredEvents();
+  const learners = aggregate(events);
+  const total = events.reduce((s, e) => s + e.min, 0);
+  const nRet = events.filter(e => e.cat === 'retard').length;
+  const nInj = events.filter(e => e.cat === 'injustifiee').length;
+  const nAlert = learners.filter(isAlert).length;
+  const S = state.settings;
+  const kpi = (lab, val, sub, hero) => el('div', { class: 'kpi' + (hero ? ' hero' : '') }, el('div', { class: 'lab', text: lab }), el('div', { class: 'val', text: val }), sub && el('div', { class: 'sub', text: sub }));
+  $('kpis').replaceChildren(
+    kpi('Heures de formation manquées', Math.round(total / 60).toLocaleString('fr-FR') + ' h', learners.length ? 'soit ' + fmtHours(total / learners.length) + ' en moyenne par apprenant concerné' : '', true),
+    kpi('Apprenants concernés', learners.length, plural(new Set(events.map(e => e.formation)).size, 'formation', 'formations')),
+    kpi('Absences', events.length - nRet, 'dont ' + plural(nInj, 'injustifiée', 'injustifiées')),
+    kpi('Retards', nRet, fmtH(events.filter(e => e.cat === 'retard').reduce((s, e) => s + e.min, 0)) + ' cumulées'),
+    kpi('Seuil d\'alerte dépassé', nAlert, '≥ ' + S.seuilH + ' h ou ≥ ' + S.seuilN + ' événements'));
+
+  renderFormChart(events);
+  renderDayChart(events);
+  renderRanking(learners);
+}
+
+function renderFormChart(events){
+  const m = new Map();
+  for (const e of events){
+    const o = m.get(e.formation) || { min: 0, n: 0, who: new Set() };
+    o.min += e.min; o.n++; o.who.add(e.key); m.set(e.formation, o);
+  }
+  const rows = [...m.entries()].sort((a, b) => b[1].min - a[1].min);
+  const max = Math.max(1, ...rows.map(r => r[1].min));
+  $('formChart').replaceChildren(...(rows.length ? rows.map(([name, o]) => {
+    const tip = () => [el('b', { text: fmtHours(o.min) }), name, el('br'), plural(o.who.size, 'apprenant', 'apprenants') + ' · ' + plural(o.n, 'événement', 'événements')];
+    const row = el('div', { class: 'hbar', tabindex: 0, 'aria-label': name + ' : ' + fmtHours(o.min) },
+      el('div', { class: 'name', text: name, title: name }),
+      el('div', { class: 'track' }, el('div', { class: 'bar', style: 'width:calc((100% - 70px) * ' + (o.min / max).toFixed(4) + ')' }), el('span', { class: 'v', text: fmtHours(o.min) })));
+    bindTip(row, tip);
+    return row;
+  }) : [el('p', { class: 'sm', text: 'Aucune donnée pour ces filtres.' })]));
+}
+
+function dayBuckets(events){
+  const days = new Map();
+  for (const e of events){
+    let span = [];
+    for (let d = isoToDate(e.deb), end = isoToDate(e.fin); d <= end; d = new Date(d.getTime() + 86400000))
+      if (d.getUTCDay() % 6 !== 0) span.push(dateToIso(d));
+    if (!span.length) span = [e.deb];
+    for (const iso of span){
+      const o = days.get(iso) || { min: 0, n: 0 };
+      o.min += e.min / span.length; o.n++; days.set(iso, o);
+    }
+  }
+  return days;
+}
+
+function renderDayChart(events){
+  const box = $('dayChart'), days = dayBuckets(events);
+  if (!days.size){ box.replaceChildren(el('p', { class: 'sm', text: 'Aucune donnée pour ces filtres.' })); $('dayTable').replaceChildren(); return; }
+  const axis = [];
+  for (let d = isoToDate(state.period.from), end = isoToDate(state.period.to); d <= end; d = new Date(d.getTime() + 86400000)){
+    const iso = dateToIso(d);
+    if (d.getUTCDay() % 6 !== 0 || days.has(iso)) axis.push(iso);
+  }
+  const W = Math.max(320, box.clientWidth || 600), H = 230, mL = 38, mR = 6, mT = 10, mB = 26;
+  const maxH = Math.max(...[...days.values()].map(o => o.min)) / 60;
+  const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500].find(s => maxH / s <= 4) || 1000;
+  const top = Math.max(step, Math.ceil(maxH / step) * step);
+  const y = h => mT + (H - mT - mB) * (1 - h / top);
+  const band = (W - mL - mR) / axis.length, bw = Math.max(2, Math.min(24, band - 2));
+  const g = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img', 'aria-label': 'Heures manquées par jour sur la période' });
+  for (let t = 0; t <= top; t += step){
+    g.append(sv('line', { class: t ? 'grid' : 'base', x1: mL, x2: W - mR, y1: y(t), y2: y(t) }),
+             sv('text', { x: mL - 8, y: y(t) + 4, 'text-anchor': 'end' }, t + ' h'));
+  }
+  const labelEvery = axis.length <= 12 ? 1 : 0;
+  axis.forEach((iso, i) => {
+    const o = days.get(iso) || { min: 0, n: 0 }, d = isoToDate(iso), x = mL + band * i + (band - bw) / 2;
+    const h = o.min / 60, y0 = y(0), y1 = y(h), r = Math.min(4, bw / 2, y0 - y1);
+    const grp = sv('g', { class: 'day', tabindex: 0, 'aria-label': fmtDate(iso) + ' : ' + fmtHours(o.min) });
+    if (h > 0) grp.append(sv('path', { class: 'col', d: 'M' + x + ',' + y0 + 'V' + (y1 + r) + 'Q' + x + ',' + y1 + ' ' + (x + r) + ',' + y1 + 'H' + (x + bw - r) + 'Q' + (x + bw) + ',' + y1 + ' ' + (x + bw) + ',' + (y1 + r) + 'V' + y0 + 'Z' }));
+    grp.append(sv('rect', { class: 'hit', x: mL + band * i, y: mT, width: band, height: H - mT - mB }));
+    bindTip(grp, () => [el('b', { text: fmtHours(o.min) }), JOURS[d.getUTCDay()] + ' ' + fmtDate(iso), el('br'), plural(o.n, 'événement', 'événements')]);
+    g.append(grp);
+    if (labelEvery || d.getUTCDay() === 1 || i === 0)
+      g.append(sv('text', { x: mL + band * i + band / 2, y: H - 8, 'text-anchor': 'middle' }, fmtDay(iso)));
+  });
+  box.replaceChildren(g);
+  $('dayTable').replaceChildren(el('table', null,
+    el('thead', null, el('tr', null, el('th', { text: 'Jour' }), el('th', { class: 'num', text: 'Heures manquées' }), el('th', { class: 'num', text: 'Événements' }))),
+    el('tbody', null, axis.filter(iso => days.has(iso)).map(iso => el('tr', null,
+      el('td', { text: JOURS[isoToDate(iso).getUTCDay()] + ' ' + fmtDate(iso) }), el('td', { class: 'num', text: fmtHours(days.get(iso).min) }), el('td', { class: 'num', text: days.get(iso).n }))))));
+}
+
+const SORTS = { min: L => L.min, nAbs: L => L.nAbs, nRet: L => L.nRet, nom: L => L.nom + ' ' + L.prenom, formation: L => L.formation };
+function sortLearners(list){
+  const { by, dir } = state.sort, get = SORTS[by];
+  return list.slice().sort((a, b) => {
+    const x = get(a), y = get(b);
+    return (typeof x === 'string' ? x.localeCompare(y, 'fr') : x - y) * dir || b.min - a.min || a.nom.localeCompare(b.nom, 'fr');
+  });
+}
+
+function renderRanking(learners){
+  const ranked = learners.slice().sort((a, b) => b.min - a.min);
+  ranked.forEach((L, i) => L.rank = i + 1);
+  let list = sortLearners(learners);
+  if (state.filters.alert) list = list.filter(isAlert);
+  const max = Math.max(1, ...learners.map(L => L.min));
+  $('rankSub').textContent = plural(list.length, 'apprenant', 'apprenants') + ' · cliquez sur un nom pour voir le détail de ses absences';
+  const th = (label, key, num) => {
+    const active = state.sort.by === key;
+    return el('th', { class: num ? 'num' : null, 'aria-sort': active ? (state.sort.dir < 0 ? 'descending' : 'ascending') : null },
+      key ? el('button', { type: 'button', onclick: () => { state.sort = { by: key, dir: active ? -state.sort.dir : (key === 'nom' || key === 'formation' ? 1 : -1) }; renderDash(); } }, label + (active ? (state.sort.dir < 0 ? ' ↓' : ' ↑') : '')) : label);
+  };
+  const body = [];
+  for (const L of list){
+    const open = state.open.has(L.key);
+    body.push(el('tr', { class: 'row' },
+      el('td', { class: 'rank', text: L.rank }),
+      el('td', null,
+        el('button', { class: 'who', type: 'button', 'aria-expanded': String(open), text: L.nom + ' ' + L.prenom, onclick: () => { open ? state.open.delete(L.key) : state.open.add(L.key); renderDash(); } }),
+        isAlert(L) && el('span', { class: 'badge alert', style: 'margin-left:8px', text: 'Seuil dépassé' })),
+      el('td', null, L.formation, el('div', { class: 'sm', text: statutLabel(L.statut) })),
+      el('td', null, el('div', { class: 'meter' }, el('div', { class: 't' }, el('div', { class: 'f', style: 'width:' + (L.min / max * 100).toFixed(1) + '%' })), el('span', { class: 'v', text: fmtH(L.min) }))),
+      el('td', { class: 'num', text: L.nAbs }),
+      el('td', { class: 'num', text: L.nRet }),
+      el('td', null, L.tutor ? [L.tutor.prenom + ' ' + L.tutor.nom, el('div', { class: 'sm', text: L.tutor.email || 'e-mail manquant' })] : el('span', { class: 'sm', text: 'Pas de tuteur' }))));
+    if (open) body.push(detailRow(L));
+  }
+  $('rankTable').replaceChildren(
+    el('thead', null, el('tr', null, th('#'), th('Apprenant', 'nom'), th('Formation', 'formation'), th('Heures manquées', 'min'), th('Absences', 'nAbs', true), th('Retards', 'nRet', true), th('Tuteur en entreprise'))),
+    el('tbody', null, body.length ? body : el('tr', null, el('td', { colspan: 7, class: 'sm', text: 'Aucun apprenant ne correspond à ces filtres.' }))));
+}
+
+function eventsTable(events){
+  return el('table', null,
+    el('thead', null, el('tr', null, el('th', { text: 'Date' }), el('th', { text: 'Horaires' }), el('th', { class: 'num', text: 'Durée' }), el('th', { text: 'Motif' }))),
+    el('tbody', null, events.map(e => el('tr', null,
+      el('td', { text: fmtDate(e.deb) + (e.fin !== e.deb ? ' → ' + fmtDate(e.fin) : '') }),
+      el('td', { text: e.hDeb != null ? fmtClock(e.hDeb) + ' – ' + fmtClock(e.hFin) : '' }),
+      el('td', { class: 'num', text: fmtH(e.min) }),
+      el('td', { text: eventLabel(e) })))));
+}
+function detailRow(L){
+  const T = L.tutor && state.tutors.find(t => t.learners.some(x => x.key === L.key));
+  return el('tr', { class: 'detail' }, el('td', { colspan: 7 }, el('div', { class: 'detail-grid' },
+    eventsTable(L.events),
+    el('div', null,
+      el('div', { class: 'sm', text: 'Tuteur en entreprise' }),
+      T ? [el('div', { text: T.prenom + ' ' + T.nom }), el('div', { class: 'sm', text: T.email || 'e-mail manquant' }),
+           el('button', { class: 'btn small', type: 'button', style: 'margin-top:10px', text: 'Préparer le mail au tuteur', onclick: () => openMail([T.key], 0) })]
+        : el('div', { text: 'Aucun tuteur dans l\'export (' + statutLabel(L.statut).toLowerCase() + ')' })))));
+}
+
+function exportCsv(){
+  const learners = aggregate(filteredEvents()).sort((a, b) => b.min - a.min);
+  const cell = v => { let s = String(v == null ? '' : v); if (/^[=+\-@]/.test(s)) s = '\'' + s; return '"' + s.replace(/"/g, '""') + '"'; };
+  const lines = [['Rang', 'Nom', 'Prénom', 'Formation', 'Statut', 'Heures manquées', 'Absences', 'dont injustifiées', 'Retards', 'Départs anticipés', 'Tuteur', 'E-mail tuteur', 'Seuil dépassé']]
+    .concat(learners.map((L, i) => [i + 1, L.nom, L.prenom, L.formation, statutLabel(L.statut), (L.min / 60).toFixed(2).replace('.', ','), L.nAbs, L.nInj, L.nRet, L.nDep,
+      L.tutor ? L.tutor.prenom + ' ' + L.tutor.nom : '', L.tutor ? L.tutor.email : '', isAlert(L) ? 'oui' : 'non']));
+  const blob = new Blob(['﻿' + lines.map(r => r.map(cell).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = el('a', { href: URL.createObjectURL(blob), download: 'classement-absences-' + state.period.key + '.csv' });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* ───────────── Mails ───────────── */
+const preparedMap = () => state.prepared[state.period.key] || {};
+const defaultModel = T => T.learners.some(L => L.nInj > 0) ? 'regul' : 'recap';
+const modelOf = T => state.models[T.key] || defaultModel(T);
+
+function summary(L){
+  const parts = [], nAutre = L.nAbs - L.nInj - L.nExc, minAutre = L.min - L.minRet - L.minInj;
+  if (L.nInj) parts.push(plural(L.nInj, 'absence injustifiée', 'absences injustifiées') + ' (' + fmtDur(L.minInj) + ')');
+  if (nAutre + L.nExc) parts.push((L.nExc && !nAutre ? plural(L.nExc, 'exclusion de cours', 'exclusions de cours') : plural(nAutre + L.nExc, 'autre absence', 'autres absences')) + ' (' + fmtDur(minAutre) + ')');
+  if (L.nRet) parts.push(plural(L.nRet, 'retard', 'retards') + ' (' + fmtDur(L.minRet) + ')');
+  return joinFr(parts);
+}
+function eventLine(e){
+  return '- ' + fmtDay(e.deb) + (e.fin !== e.deb ? ' au ' + fmtDay(e.fin) : '') + (e.hDeb != null ? ', ' + fmtClock(e.hDeb) + '-' + fmtClock(e.hFin) : '') + ' (' + fmtDur(e.min) + ') : ' + eventLabel(e);
+}
+function buildMail(T, model){
+  const S = state.settings, many = T.learners.length > 1, names = joinFr(T.learners.map(fullName));
+  const subject = model === 'regul' ? 'Absences de ' + names + ' – ' + state.period.short + ' – demande de régularisation' : 'Assiduité de ' + names + ' – ' + state.period.short;
+  const out = ['Bonjour,', ''];
+  if (!many){
+    const L = T.learners[0];
+    out.push('Voici le relevé d\'assiduité en formation de votre apprenti(e) ' + fullName(L) + ' (' + L.formation + ') pour ' + state.period.label + '.', '',
+      'Total : ' + summary(L) + '.', '', 'Détail :', ...L.events.map(eventLine));
+  } else {
+    out.push('Voici le relevé d\'assiduité en formation de vos apprentis pour ' + state.period.label + '.');
+    for (const L of T.learners) out.push('', fullName(L) + ' (' + L.formation + ') – ' + summary(L) + ' :', ...L.events.map(eventLine));
+  }
+  if (model === 'regul'){
+    const d = new Date(); d.setDate(d.getDate() + (+S.delai || 7));
+    const limit = pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear();
+    out.push('', 'Demande de régularisation :',
+      'Merci de nous transmettre avant le ' + limit + ' tout justificatif concernant ces absences (arrêt de travail, congé, maintien en entreprise à votre demande…), afin que nous puissions mettre à jour ' + (many ? 'leurs dossiers' : 'son dossier') + '.',
+      'Sans justificatif à cette date, ces heures resteront enregistrées comme absences injustifiées. Le temps de formation étant du temps de travail, il vous appartient, en tant qu\'employeur, de décider des suites à donner (notamment une retenue sur salaire proportionnelle à la durée de l\'absence).');
+  }
+  out.push('', 'Nous restons à votre disposition pour en échanger.', '', 'Cordialement,', S.signature || '');
+  return { subject, body: out.join('\n') };
+}
+
+const MAILTO_MAX = 1900; // au-delà, certaines messageries tronquent le lien : le texte passe alors par le presse-papiers
+function mailtoUrl(to, cc, subject, body){
+  const enc = s => encodeURIComponent(s).replace(/%0A/g, '%0D%0A');
+  const q = [];
+  if (cc) q.push('cc=' + encodeURIComponent(cc));
+  q.push('subject=' + enc(subject));
+  const head = 'mailto:' + to + '?' + q.join('&');
+  const full = head + '&body=' + enc(body);
+  return full.length <= MAILTO_MAX ? { url: full, complete: true } : { url: head, complete: false };
+}
+
+function renderMails(){
+  const prepared = preparedMap();
+  const tutors = state.tutors;
+  $('mailCount').textContent = tutors.length;
+  const orphans = state.learners.filter(L => !L.tutor).sort((a, b) => b.min - a.min);
+  $('noTutor').hidden = !orphans.length;
+  $('noTutor').firstElementChild.textContent = plural(orphans.length, 'apprenant n\'a', 'apprenants n\'ont') + ' pas de tuteur dans l\'export (stagiaires de la formation professionnelle, financement personnel) : aucun mail entreprise n\'est proposé pour eux.';
+  $('noTutor').lastElementChild.textContent = orphans.map(L => L.nom + ' ' + L.prenom + ' (' + fmtH(L.min) + ')').join(' · ');
+
+  const nChecked = tutors.filter(T => state.checked.has(T.key)).length;
+  $('btnQueue').disabled = !nChecked;
+  $('btnQueue').textContent = nChecked ? 'Préparer ' + plural(nChecked, 'mail coché', 'mails cochés') : 'Préparer les mails cochés';
+
+  $('mailTable').replaceChildren(
+    el('thead', null, el('tr', null, el('th'), el('th', { text: 'Tuteur en entreprise' }), el('th', { text: 'Apprenti' }), el('th', { class: 'num', text: 'Heures' }), el('th', { class: 'num', text: 'Abs.' }), el('th', { class: 'num', text: 'Ret.' }), el('th', { text: 'Modèle de mail' }), el('th', { text: 'Suivi' }), el('th'))),
+    el('tbody', null, tutors.length ? tutors.map(T => {
+      const sum = k => T.learners.reduce((s, L) => s + L[k], 0);
+      return el('tr', { class: 'row' },
+        el('td', null, el('input', { type: 'checkbox', checked: state.checked.has(T.key), 'aria-label': 'Sélectionner ' + T.prenom + ' ' + T.nom, onchange: ev => { ev.target.checked ? state.checked.add(T.key) : state.checked.delete(T.key); renderMails(); } })),
+        el('td', null, el('b', { text: T.prenom + ' ' + T.nom }), el('div', { class: 'sm', text: T.email || 'e-mail manquant dans YPAREO' })),
+        el('td', null, T.learners.map(L => el('div', null, fullName(L), ' ', el('span', { class: 'sm', text: L.formation }), isAlert(L) && el('span', { class: 'badge alert', style: 'margin-left:6px', text: 'Seuil dépassé' })))),
+        el('td', { class: 'num', text: fmtH(T.min) }),
+        el('td', { class: 'num', text: sum('nAbs') }),
+        el('td', { class: 'num', text: sum('nRet') }),
+        el('td', null, el('span', { class: 'badge muted', text: modelOf(T) === 'regul' ? 'Récap + régularisation' : 'Récapitulatif' })),
+        el('td', null, prepared[T.key]
+          ? el('span', { class: 'badge done', title: 'Cliquer pour retirer la mention', style: 'cursor:pointer', text: 'Préparé le ' + fmtDay(prepared[T.key]), onclick: () => { markPrepared(T.key, false); renderMails(); } })
+          : el('span', { class: 'sm', text: 'À faire' })),
+        el('td', null, el('button', { class: 'btn small', type: 'button', text: 'Voir le mail', onclick: () => openMail([T.key], 0) })));
+    }) : el('tr', null, el('td', { colspan: 9, class: 'sm', text: 'Aucun tuteur n\'est renseigné dans cet export.' }))));
+}
+
+function markPrepared(key, on){
+  const k = state.period.key;
+  state.prepared[k] = state.prepared[k] || {};
+  if (on){ const d = new Date(); state.prepared[k][key] = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  else delete state.prepared[k][key];
+  save('absences.prepared', state.prepared);
+}
+
+let queue = { keys: [], i: 0 };
+function openMail(keys, i){
+  queue = { keys, i };
+  const T = state.tutors.find(t => t.key === keys[i]);
+  if (!T) return;
+  $('dlgTitle').textContent = 'Mail à ' + T.prenom + ' ' + T.nom;
+  $('dlgPos').textContent = keys.length > 1 ? (i + 1) + ' / ' + keys.length : '';
+  $('dTo').value = T.email || '(e-mail manquant dans YPAREO)';
+  $('dModel').value = modelOf(T);
+  $('dPrev').hidden = $('dNext').hidden = keys.length < 2;
+  $('dPrev').disabled = i === 0; $('dNext').disabled = i === keys.length - 1;
+  $('dOpen').disabled = !T.email;
+  fillMail(T);
+  if (!$('dlg').open) $('dlg').showModal();
+}
+function fillMail(T){
+  const m = buildMail(T, $('dModel').value);
+  $('dSubject').value = m.subject; $('dBody').value = m.body;
+  updateHint();
+}
+function updateHint(){
+  const T = state.tutors.find(t => t.key === queue.keys[queue.i]);
+  const hint = $('dHint');
+  if (!T || !T.email){ hint.hidden = false; hint.textContent = 'Aucune adresse e-mail pour ce tuteur dans l\'export : copiez le texte et complétez le destinataire à la main.'; return; }
+  const ok = mailtoUrl(T.email, state.settings.cc, $('dSubject').value, $('dBody').value).complete;
+  hint.hidden = ok;
+  hint.textContent = 'Ce mail est trop long pour être transmis directement à Outlook : le destinataire et l\'objet seront remplis, et le texte sera copié. Il suffira de le coller dans le message (Ctrl + V).';
+}
+async function copyText(text){
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch (e){ $('dBody').focus(); $('dBody').select(); try { return document.execCommand('copy'); } catch (e2){ return false; } }
+}
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => { t.hidden = true; }, 4200);
+}
+
+/* ───────────── Infobulle ───────────── */
+function bindTip(node, content){
+  const show = ev => {
+    const tip = $('tip'); tip.replaceChildren(...content()); tip.hidden = false;
+    const r = node.getBoundingClientRect();
+    const x = ev.clientX != null && ev.type !== 'focus' ? ev.clientX : r.left + r.width / 2;
+    const y = ev.clientY != null && ev.type !== 'focus' ? ev.clientY : r.top;
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, x + 14)) + 'px';
+    tip.style.top = Math.max(8, y - h - 12) + 'px';
+  };
+  const hide = () => { $('tip').hidden = true; };
+  node.addEventListener('pointermove', show); node.addEventListener('pointerleave', hide);
+  node.addEventListener('focus', show); node.addEventListener('blur', hide);
+}
+
+/* ───────────── Chargement & navigation ───────────── */
+function render(){
+  $('empty').hidden = true; $('app').hidden = false; $('meta').hidden = false;
+  $('metaPeriod').textContent = state.period.short.charAt(0).toUpperCase() + state.period.short.slice(1);
+  $('metaFile').textContent = state.fileName;
+  renderDash(); renderMails();
+}
+function showError(msg){ $('empty').hidden = false; $('app').hidden = true; $('meta').hidden = true; $('err').hidden = false; $('err').textContent = msg; }
+
+async function handleFile(file){
+  if (!file) return;
+  try {
+    const buf = await file.arrayBuffer(), sig = new Uint8Array(buf.slice(0, 4));
+    let sheets;
+    if (sig[0] === 0x50 && sig[1] === 0x4b) sheets = await readXlsx(buf);
+    else if (sig[0] === 0xd0 && sig[1] === 0xcf) throw new Error('Les anciens fichiers .xls ne sont pas pris en charge : ouvrez le fichier dans Excel puis enregistrez-le au format .xlsx.');
+    else sheets = readCsv(buf);
+    const { events, skipped } = parseExport(sheets);
+    $('err').hidden = true;
+    setData(events, file.name);
+    render();
+    if (skipped) toast(plural(skipped, 'ligne ignorée', 'lignes ignorées') + ' (date ou durée illisible).');
+  } catch (e){ showError(e.message || 'Lecture du fichier impossible.'); }
+}
+
+function showTab(name){
+  for (const b of document.querySelectorAll('.tab')) b.setAttribute('aria-selected', String(b.dataset.tab === name));
+  for (const n of ['dash', 'mails', 'settings']) $('tab-' + n).hidden = n !== name;
+  if (name === 'dash') renderDash();
+  if (name === 'mails') renderMails();
+}
+
+function init(){
+  $('btnPick').onclick = $('btnChange').onclick = () => $('file').click();
+  $('file').onchange = ev => { handleFile(ev.target.files[0]); ev.target.value = ''; };
+  const drop = $('drop');
+  for (const t of ['dragenter', 'dragover']) window.addEventListener(t, ev => { ev.preventDefault(); drop.classList.add('over'); });
+  for (const t of ['dragleave', 'drop']) window.addEventListener(t, ev => { ev.preventDefault(); drop.classList.remove('over'); });
+  window.addEventListener('drop', ev => handleFile(ev.dataTransfer && ev.dataTransfer.files[0]));
+
+  for (const b of document.querySelectorAll('.tab')) b.onclick = () => showTab(b.dataset.tab);
+
+  $('fSearch').oninput = ev => { state.filters.q = ev.target.value; const pos = ev.target.selectionStart; renderDash(); ev.target.setSelectionRange(pos, pos); };
+  $('fFormation').onchange = ev => { state.filters.formation = ev.target.value; renderDash(); };
+  $('fStatut').onchange = ev => { state.filters.statut = ev.target.value; renderDash(); };
+  $('fType').onchange = ev => { state.filters.type = ev.target.value; renderDash(); };
+  $('fAlert').onchange = ev => { state.filters.alert = ev.target.checked; renderDash(); };
+  $('fReset').onclick = () => { state.filters = { q: '', formation: '', statut: '', type: '', alert: false }; renderDash(); };
+  $('btnCsv').onclick = exportCsv;
+
+  const select = pick => { state.checked = new Set(state.tutors.filter(pick).map(T => T.key)); renderMails(); };
+  $('selAlert').onclick = () => select(T => T.learners.some(isAlert));
+  $('selTodo').onclick = () => select(T => !preparedMap()[T.key]);
+  $('selAll').onclick = () => select(() => true);
+  $('selNone').onclick = () => select(() => false);
+  $('btnQueue').onclick = () => openMail(state.tutors.filter(T => state.checked.has(T.key)).map(T => T.key), 0);
+
+  // Réglages
+  const S = state.settings;
+  const bind = (id, key, num) => { $(id).value = S[key]; $(id).oninput = ev => { S[key] = num ? Math.max(1, +ev.target.value || DEFAULTS[key]) : ev.target.value; save('absences.settings', S); }; };
+  bind('sSignature', 'signature'); bind('sCc', 'cc'); bind('sDelai', 'delai', true); bind('sSeuilH', 'seuilH', true); bind('sSeuilN', 'seuilN', true);
+  $('btnClearPrepared').onclick = () => { if (state.period){ delete state.prepared[state.period.key]; save('absences.prepared', state.prepared); toast('Suivi effacé pour ' + state.period.short + '.'); } };
+
+  // Fenêtre mail
+  const current = () => state.tutors.find(t => t.key === queue.keys[queue.i]);
+  $('dModel').onchange = () => { const T = current(); state.models[T.key] = $('dModel').value; fillMail(T); };
+  $('dSubject').oninput = $('dBody').oninput = updateHint;
+  $('dPrev').onclick = () => openMail(queue.keys, queue.i - 1);
+  $('dNext').onclick = () => openMail(queue.keys, queue.i + 1);
+  $('dCopy').onclick = async () => toast(await copyText($('dBody').value) ? 'Texte du mail copié.' : 'Copie impossible : sélectionnez le texte et copiez-le à la main.');
+  $('dOpen').onclick = async () => {
+    const T = current(), m = mailtoUrl(T.email, S.cc, $('dSubject').value, $('dBody').value);
+    if (!m.complete) toast(await copyText($('dBody').value) ? 'Texte copié : collez-le dans le message (Ctrl + V).' : 'Copiez le texte à la main, puis collez-le dans le message.');
+    const a = el('a', { href: m.url }); document.body.append(a); a.click(); a.remove();
+    markPrepared(T.key, true);
+    if (queue.i < queue.keys.length - 1) $('dNext').focus();
+  };
+  $('dlg').addEventListener('close', renderMails);
+
+  let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (state.events.length && !$('tab-dash').hidden) renderDayChart(filteredEvents()); }, 150); });
+}
+init();
+</script>
+</body>
+</html>
